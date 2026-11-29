@@ -84,6 +84,13 @@ class PurchaseItemVS(BaseVS):
 
 class SupplierPaymentVS(BaseVS): queryset=SupplierPayment.objects.all(); serializer_class=SupplierPaymentSerializer; cafino_read_permission=('purchasing.view', 'purchasing.manage')
 
+class BankAccountVS(BaseVS):
+    queryset=BankAccount.objects.select_related('branch').all()
+    serializer_class=BankAccountSerializer
+    cafino_read_permission=('payments.create','purchasing.view','purchasing.manage','expenses.manage','reports.view','settings.manage','fiscal.manage')
+    cafino_write_permission='fiscal.manage'
+    filterset_fields=['branch','is_active']
+
 class ExpenseCategoryVS(BaseVS): queryset=ExpenseCategory.objects.all(); serializer_class=ExpenseCategorySerializer; cafino_write_permission='expenses.manage'; cafino_read_permission=('expenses.manage', 'reports.view')
 
 class ExpenseVS(BaseVS):
@@ -105,10 +112,18 @@ class ExpenseVS(BaseVS):
             category=get_object_or_404(ExpenseCategory,pk=request.data.get('category'))
             if category.branch_id!=branch.id:
                 return Response({'detail':'دسته هزینه متعلق به شعبه نیست'},status=400)
+        bank_account=None
+        if request.data.get('bank_account'):
+            try:
+                bank_account=BankAccount.objects.get(
+                    pk=request.data['bank_account'],branch=branch,is_active=True
+                )
+            except (BankAccount.DoesNotExist,ValueError,TypeError):
+                return Response({'detail':'حساب انتخاب‌شده برای این شعبه قابل استفاده نیست'},status=400)
         try:
             expense=create_expense(
                 branch=branch,title=request.data.get('title','هزینه'),amount=request.data.get('amount'),
-                occurred_at=request.data.get('occurred_at'),category=category,
+                occurred_at=request.data.get('occurred_at'),category=category,bank_account=bank_account,
                 payment_method=request.data.get('payment_method','CASH'),
                 notes=request.data.get('notes',''),user=request.user
             )

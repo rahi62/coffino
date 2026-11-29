@@ -41,7 +41,13 @@ class ApprovalRequestVS(viewsets.ReadOnlyModelViewSet):
         if a.request_type==ApprovalRequest.Type.DISCOUNT:
             if a.order.payment_status!=Order.PaymentStatus.UNPAID:
                 return Response({'detail':'تخفیف این سفارش دیگر قابل اعمال نیست؛ سفارش پرداخت شده است'},status=409)
-            apply_discount(a.order,amount=a.amount,percent=a.percent,user=request.user,reason=a.reason)
+            checked=DiscountApprovalInputSerializer(data={'amount':a.amount,'percent':a.percent})
+            if not checked.is_valid():
+                return Response(checked.errors,status=400)
+            try:
+                apply_discount(a.order,**checked.validated_data,user=request.user,reason=a.reason)
+            except ValueError as e:
+                return Response({'detail':str(e)},status=400)
         else:
             void_order(a.order,user=request.user,reason=a.reason)
         a.status=ApprovalRequest.Status.APPROVED

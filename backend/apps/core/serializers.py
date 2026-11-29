@@ -301,6 +301,10 @@ from apps.cashier.models import DailyClosing
 class AuditLogSerializer(serializers.ModelSerializer):
     actor_name=serializers.CharField(source='actor.username',read_only=True,allow_null=True)
     class Meta: model=AuditLog; fields='__all__'
+class DiscountApprovalInputSerializer(serializers.Serializer):
+    amount=serializers.DecimalField(max_digits=14,decimal_places=0,min_value=0,default=0)
+    percent=serializers.DecimalField(max_digits=5,decimal_places=2,min_value=0,max_value=100,default=0)
+
 class ApprovalRequestSerializer(serializers.ModelSerializer):
     requester_name=serializers.CharField(source='requested_by.username',read_only=True)
     approver_name=serializers.CharField(source='approved_by.username',read_only=True,allow_null=True)
