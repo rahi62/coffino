@@ -4,6 +4,7 @@ import {useEffect,useState} from "react";
 import FormDialog from "@/components/form-dialog";
 import {label} from "@/lib/i18n";
 import {api} from "@/lib/api";
+import {asciiDigits} from "@/lib/registration-state.mjs";
 
 const emptyZone={name:"",code:"",delivery_fee:"0",min_order_amount:"0",free_delivery_above:"0",estimated_minutes:"35"};
 const emptyCourier={name:"",phone:"",vehicle:"موتور",plate:""};
@@ -13,7 +14,10 @@ export default function Delivery(){
  const load=()=>Promise.all([api<any[]>("/delivery-zones/"),api<any[]>("/couriers/"),api<any[]>("/delivery-assignments/"),api<any[]>("/branches/")]).then(([nextZones,nextCouriers,nextAssignments,nextBranches])=>{setZones(nextZones);setCouriers(nextCouriers);setAssignments(nextAssignments);setBranches(nextBranches)});
  useEffect(()=>{void load().catch(error=>setMessage(error.message||"دریافت اطلاعات ارسال انجام نشد."))},[]);
  const close=()=>{if(!busy){setDialog(null);setZone(emptyZone);setCourier(emptyCourier)}};
- const addZone=async()=>{if(!branches[0]||!zone.name.trim()||!zone.code.trim())return;setBusy(true);try{await api("/delivery-zones/",{method:"POST",body:JSON.stringify({...zone,branch:branches[0].id,delivery_fee:Number(zone.delivery_fee),min_order_amount:Number(zone.min_order_amount),free_delivery_above:Number(zone.free_delivery_above),estimated_minutes:Number(zone.estimated_minutes),is_active:true})});setMessage("منطقهٔ ارسال ثبت شد.");close();await load()}catch(error:any){setMessage(error.message||"ثبت منطقه انجام نشد.")}finally{setBusy(false)}};
+ const addZone=async()=>{if(!branches[0]||!zone.name.trim()||!zone.code.trim())return;
+   const amounts={delivery_fee:asciiDigits(zone.delivery_fee).replace(/[٬,\s]/g,""),min_order_amount:asciiDigits(zone.min_order_amount).replace(/[٬,\s]/g,""),free_delivery_above:asciiDigits(zone.free_delivery_above).replace(/[٬,\s]/g,""),estimated_minutes:asciiDigits(zone.estimated_minutes).replace(/[٬,\s]/g,"")};
+   if(Object.values(amounts).some(value=>!/^\d+$/.test(value)||!Number.isSafeInteger(Number(value)))){setMessage("مبالغ و زمان ارسال را به‌صورت عدد صحیح، صفر یا مثبت وارد کنید.");return}
+   setBusy(true);setMessage("");try{await api("/delivery-zones/",{method:"POST",body:JSON.stringify({...zone,branch:branches[0].id,delivery_fee:Number(amounts.delivery_fee),min_order_amount:Number(amounts.min_order_amount),free_delivery_above:Number(amounts.free_delivery_above),estimated_minutes:Number(amounts.estimated_minutes),is_active:true})});setMessage("منطقهٔ ارسال ثبت شد.");close();await load()}catch(error:any){setMessage(error.message||"ثبت منطقه انجام نشد.")}finally{setBusy(false)}};
  const addCourier=async()=>{if(!branches[0]||!courier.name.trim())return;setBusy(true);try{await api("/couriers/",{method:"POST",body:JSON.stringify({...courier,branch:branches[0].id,status:"AVAILABLE",is_active:true})});setMessage("پیک جدید ثبت شد.");close();await load()}catch(error:any){setMessage(error.message||"ثبت پیک انجام نشد.")}finally{setBusy(false)}};
  const assign=async(id:number,courierId:number)=>{try{await api(`/delivery-assignments/${id}/assign/`,{method:"POST",body:JSON.stringify({courier:courierId})});setMessage("سفارش به پیک واگذار شد.");await load()}catch(error:any){setMessage(error.message||"واگذاری سفارش به پیک انجام نشد.")}};
  const status=async(id:number,nextStatus:string)=>{try{await api(`/delivery-assignments/${id}/status_update/`,{method:"POST",body:JSON.stringify({status:nextStatus})});setMessage(nextStatus==="DELIVERED"?"تحویل سفارش به مشتری ثبت شد.":"تحویل سفارش به پیک ثبت شد.");await load()}catch(error:any){setMessage(error.message||"ثبت وضعیت ارسال انجام نشد.")}};
