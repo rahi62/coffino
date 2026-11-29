@@ -77,6 +77,7 @@ export default function POS(){
   }
 
   async function calculatePreview(){
+    setMessage("");setPreview(null);
     const items=itemsPayload();if(!items.length)throw new Error("حداقل یک آیتم انتخاب کن");
     const br=branches.find(x=>String(x.id)===selectedBranchId);if(!br)throw new Error("ابتدا شعبه معتبر را انتخاب کنید.");
     const token=await overrideToken(br.id);

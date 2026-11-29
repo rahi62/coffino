@@ -19,11 +19,11 @@ matrix was not available here, so its scenario counts are not rewritten.
 | QA-02-R — second active branch with MULTI_BRANCH off | P1 | Implemented, #35 | Create/activation rejected; first branch and edits preserved |
 | FQ-02 — silent table close failure | P2 | Implemented, #34 | Error feedback; mounted browser retest remains |
 | FQ-03 — inactive product selectable in POS | P2 | Implemented, #36 | Request available products and exclude inactive responses from the sale catalog |
-| FQ-04 — transfer drops discount | P2 | Open | Transfer pricing/confirmation behavior |
-| FQ-05 — stale expected cash before shift close | P2 | Open | Cash-shift live balance |
-| FQ-06 — cashier navigation reloads document | P2 | Open | Internal navigation |
+| FQ-04 — transfer drops discount | P2 | Implemented, final-code PR | Disclose removal/recalculation before transfer; explicit client confirmation and server-side boolean guard before any mutation |
+| FQ-05 — stale expected cash before shift close | P2 | Implemented, final-code PR | Compute open-shift API balance from ledger using same close calculation; fetch current balance before opening close dialog; closed snapshots retained |
+| FQ-06 — cashier navigation reloads document | P2 | Implemented, final-code PR | Next.js Link for settings operational links to cashier, tables and operations; mounted navigation acceptance remains |
 | FQ-07 — localized delivery fee rejected | P2 | Implemented, #36 | Normalize Persian/Arabic product prices and delivery inputs before submission; reject malformed/negative values |
-| FQ-08 — reversed report dates | P3 | Open | Report date validation |
+| FQ-08 — reversed report dates | P3 | Implemented, final-code PR | Client rejects inverted range; API returns 400 for reversed/malformed dates; equal-day range supported |
 | FQ-09 — SaaS/local runtime mismatch | P1 | Deployment blocked | Inspect/repair deployment configuration with explicit authorization |
 | FQ-10 — negative product price | P2 | Implemented, #36 | Reject negative prices in create/PATCH and client input; preserve zero prices |
 | FQ-11 — indistinguishable audit labels | P2 | Implemented, #35 | Stable readable labels for emitted audit events |
@@ -32,10 +32,10 @@ matrix was not available here, so its scenario counts are not rewritten.
 | FQ-14 — bank-account API missing | P1 | Implemented, #33/#36 | Tenant-scoped API, expense account persistence and POS active-account loading |
 | FQ-15 — recipe edits alter historical COGS | P1 | Implemented, #33 | Saved zero/nonzero costs remain historical; missing historical costs are not reconstructed |
 | FQ-16 — seated reservation not completed | P2 | Implemented, #35 | Complete reservation linked to the closed session, including transferred sessions |
-| FQ-17 — generic production shortage error | P2 | Open | Domain error clarity |
+| FQ-17 — generic production shortage error | P2 | Implemented, final-code PR | Structured shortage code with material name, required and available amounts; localized rendering allows Latin names without exposing technical errors |
 | FQ-18 — count branch missing / silent errors | P1 | Implemented, #34 | Explicit branch and preserved input for inventory/lot counts; daily-close branch also explicit |
 | FQ-19 — stale waste success after failure | P2 | Implemented, feedback PR | Clear previous success before save, catch failure and preserve form; distinguish committed save from refresh failure |
-| FQ-20 — stale/generic cashier discount error | P2 | Open | Override/discount feedback |
+| FQ-20 — stale/generic cashier discount error | P2 | Implemented, final-code PR | Explicit manager-approval code/message; every recalculation clears previous error and price preview |
 | FQ-21 — cancelling void reason does not stop flow | P3 | Implemented, #35 | Cancel returns before confirmation/API |
 | FQ-22 — unauthorized KDS resembles empty queue | P3 | Implemented, feedback PR | Error suppresses empty/success queue and removes stale actionable tickets; retry remains available |
 | FQ-23 — cashier sees unauthorized register creation | P2 | Implemented, feedback PR | Use effective settings.manage from API; hide create control/dialog and guard action; fail closed during refresh |
@@ -47,13 +47,27 @@ matrix was not available here, so its scenario counts are not rewritten.
 | FQ-29 — campaign reversed dates accepted | P2 | Implemented, #33 | Create/PATCH validation |
 | FQ-30 — DONE + READY order remains CONFIRMED | P1 | Implemented, #33 | Mixed kitchen state regression |
 
-Of these 31 original findings, **24 have proposed code fixes and 7 remain
+Of these 31 original findings, **30 have proposed code fixes and 1 remains
 open**, including the deployment configuration finding. This is not a count of
 browser-accepted or production-resolved findings.
 
-The feedback PR is branch `fix/qa-operational-feedback-20261129`, stacked on #36.
+The feedback PR is #37 (`fix/qa-operational-feedback-20261129`), stacked on #36.
+The final-code PR is branch `fix/qa-cash-transfer-errors-20261129`, stacked on #37.
 Its regression suite exercises actual page actions with simulated I/O and React
 server rendering; it does not count as browser/mobile acceptance.
+
+## Final-code regression evidence
+
+- New backend API cases reproduce stale balances, silently reset discounts,
+  missing domain error codes and malformed/reversed dates. Confirmed transfer,
+  stored closed balance and same-day reports are controls.
+- Open shift reads do not modify the stored snapshot; closing still records
+  the balance calculated from the ledger. The close dialog requires a fresh read.
+- The established transfer policy still removes both order-level discounts and
+  recalculates fiscal totals. The change makes that consequence explicit and
+  requires a real boolean confirmation at the API before writes.
+- Frontend action/render tests simulate I/O. No mounted browser, mobile, RTL,
+  actual print/PDF or deployed-version acceptance is claimed by these tests.
 
 ## Additional continuation findings
 

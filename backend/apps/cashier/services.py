@@ -16,14 +16,17 @@ def record_cash_movement(*, branch, movement_type, amount, user=None, payment=No
     if not shift: raise ValueError('برای عملیات نقدی ابتدا شیفت صندوق را باز کنید')
     return CashMovement.objects.create(shift=shift,movement_type=movement_type,amount=Decimal(amount),note=note,payment=payment,reference_type=reference_type,reference_id=str(reference_id or ''),created_by=user)
 
+def expected_shift_cash(shift):
+    movements=shift.movements.all()
+    cash_in=movements.filter(movement_type__in=[CashMovement.Type.SALE,CashMovement.Type.CASH_IN]).aggregate(v=Sum('amount'))['v'] or 0
+    cash_out=movements.filter(movement_type__in=[CashMovement.Type.REFUND,CashMovement.Type.CASH_OUT,CashMovement.Type.EXPENSE,CashMovement.Type.SUPPLIER_PAYMENT]).aggregate(v=Sum('amount'))['v'] or 0
+    return Decimal(shift.opening_balance)+Decimal(cash_in)-Decimal(cash_out)
+
 @transaction.atomic
 def close_shift(shift, actual_cash):
     shift=CashShift.objects.select_for_update().get(pk=shift.pk)
     if not shift.is_open: raise ValueError('شیفت بسته است')
-    movements=shift.movements.all()
-    cash_in=movements.filter(movement_type__in=[CashMovement.Type.SALE,CashMovement.Type.CASH_IN]).aggregate(v=Sum('amount'))['v'] or 0
-    cash_out=movements.filter(movement_type__in=[CashMovement.Type.REFUND,CashMovement.Type.CASH_OUT,CashMovement.Type.EXPENSE,CashMovement.Type.SUPPLIER_PAYMENT]).aggregate(v=Sum('amount'))['v'] or 0
-    expected=Decimal(shift.opening_balance)+Decimal(cash_in)-Decimal(cash_out)
+    expected=expected_shift_cash(shift)
     shift.expected_cash=expected; shift.closing_balance=actual_cash; shift.difference=Decimal(actual_cash)-expected; shift.is_open=False; shift.closed_at=timezone.now()
     shift.save(update_fields=['expected_cash','closing_balance','difference','is_open','closed_at','updated_at'])
     return shift

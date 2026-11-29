@@ -40,6 +40,8 @@ export default function Cashier(){
 
   const [permissions,setPermissions]=useState<Record<string,boolean>>({});
 
+  const [preparingCloseShift,setPreparingCloseShift]=useState<number|null>(null);
+
   const load=async()=>{
     setLoading(true);setPermissions({});
     try{
@@ -132,6 +134,16 @@ export default function Cashier(){
     }finally{setOpeningShift(false)}
   }
 
+  async function prepareCloseShift(id:number){
+    setPreparingCloseShift(id);setMsg("");
+    try{
+      const fresh=await api<CashShift>(`/cash-shifts/${id}/`);
+      if(!fresh.is_open){setMsg("این شیفت قبلاً بسته شده است؛ فهرست را تازه کنید.");return;}
+      setClosingShift(fresh);setActualCash("0");setDialog("close");
+    }catch(error:any){setMsg(error?.message||"دریافت مانده فعلی صندوق انجام نشد.")}
+    finally{setPreparingCloseShift(null)}
+  }
+
   async function closeShift(){
     if(!closingShift)return;
     const normalizedActualCash=normalizeDigits(actualCash);
@@ -185,7 +197,7 @@ export default function Cashier(){
       </section>
 
       <section className="space-y-3 lg:col-span-2">
-        {loading?<div className="card p-5 text-sm text-[#8d8178]">در حال دریافت اطلاعات صندوق…</div>:branchShifts.length?branchShifts.map(shift=><div className="card flex items-center justify-between gap-3 p-4" key={shift.id}><div><b>شیفت #{shift.id}</b><div className="mt-1 text-sm text-[#8d8178]">افتتاحیه {money(shift.opening_balance)} | مورد انتظار {money(shift.expected_cash)}</div></div>{shift.is_open?<button className="btn" onClick={()=>{setClosingShift(shift);setActualCash("0");setDialog("close")}}>بستن شیفت</button>:<span className="badge">اختلاف {money(shift.difference)}</span>}</div>):<div className="card p-5 text-sm text-[#8d8178]">هنوز شیفتی برای صندوق‌های این شعبه ثبت نشده است.</div>}
+        {loading?<div className="card p-5 text-sm text-[#8d8178]">در حال دریافت اطلاعات صندوق…</div>:branchShifts.length?branchShifts.map(shift=><div className="card flex items-center justify-between gap-3 p-4" key={shift.id}><div><b>شیفت #{shift.id}</b><div className="mt-1 text-sm text-[#8d8178]">افتتاحیه {money(shift.opening_balance)} | مورد انتظار {money(shift.expected_cash)}</div></div>{shift.is_open?<button className="btn" disabled={preparingCloseShift!==null} onClick={()=>void prepareCloseShift(shift.id)}>بستن شیفت</button>:<span className="badge">اختلاف {money(shift.difference)}</span>}</div>):<div className="card p-5 text-sm text-[#8d8178]">هنوز شیفتی برای صندوق‌های این شعبه ثبت نشده است.</div>}
       </section>
     </div>
 

@@ -40,6 +40,7 @@ export default function SalesAnalytics() {
 
   const load = async (branchId: string) => {
     if (!branchId) return;
+    if(!start||!end||start>end){setMessage("تاریخ شروع و پایان را معتبر انتخاب کنید؛ تاریخ شروع نباید بعد از پایان باشد.");setData(emptyReport);setLoading(false);return;}
     setLoading(true);
     try {
       setData(await api<Report>("/reports/sales/?branch=" + encodeURIComponent(branchId) + "&start=" + encodeURIComponent(start) + "&end=" + encodeURIComponent(end)));

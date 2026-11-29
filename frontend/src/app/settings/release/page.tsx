@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 import {useEffect,useState} from "react";
 import {Activity,ArchiveRestore,Download,HardDriveDownload,KeyRound,RefreshCw,ShieldCheck} from "lucide-react";
@@ -49,7 +50,7 @@ export default function ReleasePage(){
       {operations?.lastDiagnosticAt&&<div className="text-xs text-[#8d8178] mt-1">آخرین Diagnostic امن: {new Date(operations.lastDiagnosticAt).toLocaleString("fa-IR")}</div>}
       {operations?.error&&<div className="mt-3 rounded-xl bg-amber-50 border border-amber-200 p-3 text-sm">{operations.error}</div>}
       {operations?.policy?.current_blocked&&<div className="mt-3 rounded-xl bg-red-50 border border-red-200 p-3 text-sm"><b>نسخه فعلی مسدود شده است.</b><div className="text-xs mt-1">عملیات اصلی Local ادامه دارد؛ Update/Rollback طبق Release Policy انجام شود.</div></div>}
-      <div className="flex flex-wrap gap-2 mt-4"><button className="btn" onClick={()=>action("operationsSync","Heartbeat و Release Policy همگام شد.")} disabled={busy||!data.config.operationsConfigured}>همگام‌سازی اکنون</button><a className="btn" href="/operations">داشبورد وضعیت سامانه</a></div>
+      <div className="flex flex-wrap gap-2 mt-4"><button className="btn" onClick={()=>action("operationsSync","Heartbeat و Release Policy همگام شد.")} disabled={busy||!data.config.operationsConfigured}>همگام‌سازی اکنون</button><Link className="btn" href="/operations">داشبورد وضعیت سامانه</Link></div>
       <div className="mt-4 flex items-start gap-2 text-xs text-[#8d8178]"><ShieldCheck size={16} className="shrink-0"/>سامانه مرکزی فقط گزارش فنی و اطلاعات سلامت مجاز را دریافت می‌کند؛ اطلاعات مشتریان، سفارش‌ها و فاکتورها ارسال نمی‌شوند.</div>
     </section>
 

@@ -260,6 +260,10 @@ class PagerDeviceSerializer(serializers.ModelSerializer):
 class CashRegisterSerializer(serializers.ModelSerializer):
     class Meta: model=CashRegister; fields="__all__"
 class CashShiftSerializer(serializers.ModelSerializer):
+    expected_cash=serializers.SerializerMethodField()
+    def get_expected_cash(self,obj):
+        from apps.cashier.services import expected_shift_cash
+        return str(expected_shift_cash(obj) if obj.is_open else obj.expected_cash)
     class Meta: model=CashShift; fields="__all__"
 
 class CashMovementSerializer(serializers.ModelSerializer):
