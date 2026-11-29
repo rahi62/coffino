@@ -9,6 +9,13 @@ test("a loaded public menu renders its error message accessibly",()=>{
  assert.ok(html.includes('role="alert"'));
 });
 
+test("public order errors stay in the visible fixed checkout tray",()=>{
+ const html=renderPage(publicPath,{0:{branch:{name:"QA"},settings:{},categories:[],delivery_zones:[]},5:"سفارش ثبت نشد"});
+ const tray=html.indexOf('class="fixed bottom-0');
+ assert.ok(tray>=0);
+ assert.ok(html.indexOf('role="alert"',tray)>tray);
+});
+
 for(const [name,fetch] of [
  ["network failure",async()=>{throw Error("Failed to fetch")}],
  ["non-JSON server error",async()=>({ok:false,json:async()=>{throw SyntaxError("Unexpected token <")}})],
