@@ -19,7 +19,8 @@ export default function ForgotPasswordPage(){
   <h1 className="text-2xl font-black">بازیابی گذرواژه</h1>
   {!challengeId?<div className="mt-5 space-y-4">
    <p className="text-sm leading-6 text-[#8d8178]">نام کاربری، ایمیل یا شماره همراه حساب را وارد کنید. برای امنیت، پاسخ وجود یا عدم وجود حساب را مشخص نمی‌کند.</p>
-   <input autoFocus dir="ltr" value={identifier} onChange={e=>setIdentifier(e.target.value)} placeholder="username / email / 0912..." className="h-12 w-full rounded-xl border border-[#e6ddd3] bg-[#faf7f2] px-4 text-left outline-none focus:border-[#b9792d]"/>
+   <label htmlFor="recovery-identifier" className="block text-sm font-bold">نام کاربری، ایمیل یا شماره همراه</label>
+   <input id="recovery-identifier" autoComplete="username" autoFocus dir="ltr" value={identifier} onChange={e=>setIdentifier(e.target.value)} placeholder="شناسه حساب یا شماره همراه" className="h-12 w-full rounded-xl border border-[#e6ddd3] bg-[#faf7f2] px-4 text-left outline-none focus:border-[#b9792d]"/>
    <button onClick={()=>void request()} disabled={busy||!identifier.trim()} className="h-12 w-full rounded-xl bg-[#211711] font-bold text-white disabled:opacity-50">{busy?"در حال بررسی…":"ادامه بازیابی"}</button>
   </div>:<div className="mt-5"><div className="mb-4 rounded-xl bg-[#f7f0e8] p-3 text-xs leading-6 text-[#75685f]">{message||"اگر حساب قابل بازیابی باشد، کد ارسال شده است."}</div><OtpForm busy={busy} retryAfterSeconds={retryAfter} resendVersion={resendVersion} onSubmit={verify} onResend={request} title="کد بازیابی" description="اگر برای این حساب کد پیامکی دریافت کرده‌اید، آن را وارد کنید."/></div>}
   {error&&<div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</div>}
