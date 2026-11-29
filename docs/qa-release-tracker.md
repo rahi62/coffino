@@ -1,0 +1,80 @@
+# Cafino QA remediation tracker — 2026-11-29
+
+Release decision: **NO-GO**.
+
+This file separates proposed code fixes from release acceptance. `Implemented`
+means the fix and regression tests exist in an **unmerged PR**, not that the
+production deployment has changed or the full browser flow has passed.
+
+Reference main: `56745ca5f4d4e16a11c47d195e07ce32beadf045`.
+Baseline: `Cafino-QA-expanded-2026-10-18.md`, version 11 (observations through
+20 October; handoff note on 27 October). The separate 28 October continuation
+matrix was not available here, so its scenario counts are not rewritten.
+
+## Original findings
+
+| Finding | Priority | Code status | Location / remaining acceptance |
+|---|---|---|---|
+| FQ-01 — payment after kitchen handover | P1 | Implemented, #33 | Regular/split settlement regression passes; full dining/table browser retest remains |
+| QA-02-R — second active branch with MULTI_BRANCH off | P1 | Implemented, current dining/online PR | Create/activation rejected; first branch and edits preserved |
+| FQ-02 — silent table close failure | P2 | Implemented, #34 | Error feedback; mounted browser retest remains |
+| FQ-03 — inactive product selectable in POS | P2 | Open | POS product filtering |
+| FQ-04 — transfer drops discount | P2 | Open | Transfer pricing/confirmation behavior |
+| FQ-05 — stale expected cash before shift close | P2 | Open | Cash-shift live balance |
+| FQ-06 — cashier navigation reloads document | P2 | Open | Internal navigation |
+| FQ-07 — localized delivery fee rejected | P2 | Open | Numeric input and API validation |
+| FQ-08 — reversed report dates | P3 | Open | Report date validation |
+| FQ-09 — SaaS/local runtime mismatch | P1 | Deployment blocked | Inspect/repair deployment configuration with explicit authorization |
+| FQ-10 — negative product price | P2 | Open | Product validation |
+| FQ-11 — indistinguishable audit labels | P2 | Implemented, current dining/online PR | Stable readable labels for emitted audit events |
+| FQ-12 — category rename stale in product list | P3 | Open | Client state refresh |
+| FQ-13 — delivery fee absent from receipt | P2 | Implemented, #33 | Generated HTML tested; actual browser PDF retest remains |
+| FQ-14 — bank-account API missing | P1 | Implemented, #33 | Tenant-scoped API and expense account persistence |
+| FQ-15 — recipe edits alter historical COGS | P1 | Implemented, #33 | Saved zero/nonzero costs remain historical; missing historical costs are not reconstructed |
+| FQ-16 — seated reservation not completed | P2 | Implemented, current dining/online PR | Complete reservation linked to the closed session, including transferred sessions |
+| FQ-17 — generic production shortage error | P2 | Open | Domain error clarity |
+| FQ-18 — count branch missing / silent errors | P1 | Implemented, #34 | Explicit branch and preserved input for inventory/lot counts; daily-close branch also explicit |
+| FQ-19 — stale waste success after failure | P2 | Open | Mutation feedback |
+| FQ-20 — stale/generic cashier discount error | P2 | Open | Override/discount feedback |
+| FQ-21 — cancelling void reason does not stop flow | P3 | Implemented, current dining/online PR | Cancel returns before confirmation/API |
+| FQ-22 — unauthorized KDS resembles empty queue | P3 | Open | Permission feedback |
+| FQ-23 — cashier sees unauthorized register creation | P2 | Open | Permission-aware controls |
+| FQ-24 — QR joins menu/table from different branches | P2 | Implemented, current dining/online PR | Match menu using read-only table branch; fail before token creation when unavailable |
+| FQ-25 — public order errors invisible after load | P1 | Implemented, #34 | Error shown in fixed checkout tray; browser retest remains |
+| FQ-26 — technical English public-menu error | P2 | Implemented, #34 | Persian fallback for technical/non-JSON failures |
+| FQ-27 — recovery field label/placeholder | P3 | Open | Recovery form accessibility/localization |
+| FQ-28 — Persian daily-close digits rejected | P2 | Implemented, #33/#34 | Normalize digits and submit explicit branch |
+| FQ-29 — campaign reversed dates accepted | P2 | Implemented, #33 | Create/PATCH validation |
+| FQ-30 — DONE + READY order remains CONFIRMED | P1 | Implemented, #33 | Mixed kitchen state regression |
+
+Of these 31 original findings, **16 have proposed code fixes and 15 remain
+open**, including the deployment configuration finding. This is not a count of
+browser-accepted or production-resolved findings.
+
+## Additional continuation findings
+
+- Invalid 150% manager discount approval returning HTTP 500: implemented in #33.
+- Negative/nonfinite/fractional counted cash: validation implemented in #33.
+- Browser receipt tax/service omissions: generated HTML fixed in #33;
+  actual saved PDF/native print acceptance remains pending.
+- Production health/bootstrap HTTP 400: unresolved deployment observation;
+  do not infer that CI container health repaired the deployed environment.
+- Deployed SHA: still unverified. Main/PR CI does not identify a deployed image.
+
+## Release acceptance still required
+
+1. Resolve remaining findings in the features enabled for release; record any
+   deliberately deferred feature and enforce its disablement in UI and API.
+2. Review and merge the dependent PRs only with owner authorization, then test
+   the resulting exact commit rather than assuming stacked checks are enough.
+3. Use an isolated PostgreSQL staging environment matching the intended runtime.
+4. Run mounted desktop/mobile/RTL flows as owner, manager and cashier; include
+   order → kitchen → payment/split → table close, reports and real browser PDF.
+5. Verify backup/restore and rollback in isolation, deployment SHA and health.
+6. Keep payment/SMS/email providers mocked. No real transaction, message or
+   physical print is authorized by this tracker.
+
+The cloud browser's attempt to reach the local server was refused and then
+rejected by browser URL policy during the previous batch. No alternate browser
+surface or other workaround was used. Local page-action/React rendering tests
+are not recorded as mounted-browser or mobile passes.
