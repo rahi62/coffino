@@ -205,7 +205,7 @@ class KitchenTicketVS(BaseVS):
         t=self.get_object()
         t.status=KitchenTicket.Status.READY
         t.save(update_fields=["status","updated_at"])
-        if not t.order.kitchen_tickets.exclude(status=KitchenTicket.Status.READY).exists():
+        if not t.order.kitchen_tickets.exclude(status__in=[KitchenTicket.Status.READY,KitchenTicket.Status.DONE]).exists():
             t.order.status=Order.Status.READY
             t.order.save(update_fields=["status","updated_at"])
             from apps.notifications.services import enqueue_order_ready

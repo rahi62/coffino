@@ -596,6 +596,13 @@ class LoyaltyTierSerializer(serializers.ModelSerializer):
 class LoyaltyCampaignSerializer(serializers.ModelSerializer):
     class Meta:model=LoyaltyCampaign;fields='__all__'
 
+    def validate(self,attrs):
+        start=attrs.get('starts_at',getattr(self.instance,'starts_at',None))
+        end=attrs.get('ends_at',getattr(self.instance,'ends_at',None))
+        if start is not None and end is not None and end<=start:
+            raise serializers.ValidationError({'ends_at':'پایان کمپین باید پس از شروع آن باشد.'})
+        return attrs
+
 class LotInventoryCountLineSerializer(serializers.ModelSerializer):
     lot_number=serializers.CharField(source='lot.lot_number',read_only=True)
     item_name=serializers.CharField(source='lot.item.name',read_only=True)
