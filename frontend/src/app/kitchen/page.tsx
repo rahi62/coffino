@@ -41,6 +41,7 @@ export default function Kitchen() {
       setTickets(rows.filter((ticket) => ticket.status !== "DONE"));
       setError("");
     } catch (caught) {
+      setTickets([]);
       setError(caught instanceof Error ? caught.message : "دریافت سفارش‌های آشپزخانه انجام نشد.");
     } finally {
       setIsLoading(false);
@@ -119,7 +120,7 @@ export default function Kitchen() {
       {message && <div className="card mb-4 p-3 text-green-800">{message}</div>}
       {error && <div className="card mb-4 border border-red-200 p-3 text-red-700">{error}</div>}
 
-      {isLoading && tickets.length === 0 ? (
+      {error ? null : isLoading && tickets.length === 0 ? (
         <div className="card p-8 text-center text-[#8d8178]">در حال دریافت سفارش‌های آشپزخانه…</div>
       ) : tickets.length === 0 ? (
         <section className="card flex min-h-56 flex-col items-center justify-center p-8 text-center" aria-live="polite">

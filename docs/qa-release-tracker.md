@@ -34,22 +34,26 @@ matrix was not available here, so its scenario counts are not rewritten.
 | FQ-16 — seated reservation not completed | P2 | Implemented, #35 | Complete reservation linked to the closed session, including transferred sessions |
 | FQ-17 — generic production shortage error | P2 | Open | Domain error clarity |
 | FQ-18 — count branch missing / silent errors | P1 | Implemented, #34 | Explicit branch and preserved input for inventory/lot counts; daily-close branch also explicit |
-| FQ-19 — stale waste success after failure | P2 | Open | Mutation feedback |
+| FQ-19 — stale waste success after failure | P2 | Implemented, feedback PR | Clear previous success before save, catch failure and preserve form; distinguish committed save from refresh failure |
 | FQ-20 — stale/generic cashier discount error | P2 | Open | Override/discount feedback |
 | FQ-21 — cancelling void reason does not stop flow | P3 | Implemented, #35 | Cancel returns before confirmation/API |
-| FQ-22 — unauthorized KDS resembles empty queue | P3 | Open | Permission feedback |
-| FQ-23 — cashier sees unauthorized register creation | P2 | Open | Permission-aware controls |
+| FQ-22 — unauthorized KDS resembles empty queue | P3 | Implemented, feedback PR | Error suppresses empty/success queue and removes stale actionable tickets; retry remains available |
+| FQ-23 — cashier sees unauthorized register creation | P2 | Implemented, feedback PR | Use effective settings.manage from API; hide create control/dialog and guard action; fail closed during refresh |
 | FQ-24 — QR joins menu/table from different branches | P2 | Implemented, #35 | Match menu using read-only table branch; fail before token creation when unavailable |
 | FQ-25 — public order errors invisible after load | P1 | Implemented, #34 | Error shown in fixed checkout tray; browser retest remains |
 | FQ-26 — technical English public-menu error | P2 | Implemented, #34 | Persian fallback for technical/non-JSON failures |
-| FQ-27 — recovery field label/placeholder | P3 | Open | Recovery form accessibility/localization |
+| FQ-27 — recovery field label/placeholder | P3 | Implemented, feedback PR | Persistent associated Persian label, Persian placeholder and username autocomplete |
 | FQ-28 — Persian daily-close digits rejected | P2 | Implemented, #33/#34 | Normalize digits and submit explicit branch |
 | FQ-29 — campaign reversed dates accepted | P2 | Implemented, #33 | Create/PATCH validation |
 | FQ-30 — DONE + READY order remains CONFIRMED | P1 | Implemented, #33 | Mixed kitchen state regression |
 
-Of these 31 original findings, **20 have proposed code fixes and 11 remain
+Of these 31 original findings, **24 have proposed code fixes and 7 remain
 open**, including the deployment configuration finding. This is not a count of
 browser-accepted or production-resolved findings.
+
+The feedback PR is branch `fix/qa-operational-feedback-20261129`, stacked on #36.
+Its regression suite exercises actual page actions with simulated I/O and React
+server rendering; it does not count as browser/mobile acceptance.
 
 ## Additional continuation findings
 

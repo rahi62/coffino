@@ -23,11 +23,12 @@ export async function action(path,name,context={},args=""){
 }
 
 // State is supplied as test input; JSX is rendered by React's actual server renderer.
-export function renderPage(path,stateValues){
+export function renderPage(path,stateValues,dependencies={}){
  let cursor=0;
  const mod={exports:{}};
  const hooks={...React,useState(initial){const index=cursor++;return[index in stateValues?stateValues[index]:initial,()=>{}]},useEffect(){},useMemo(fn){return fn()},useRef(value){return{current:value}}};
  const require=name=>{
+  if(name in dependencies)return dependencies[name];
   if(name==="react")return hooks;
   if(name==="react/jsx-runtime")return ReactJSX;
   if(name==="next/navigation")return{useParams:()=>({slug:"qa"}),useSearchParams:()=>new URLSearchParams()};
