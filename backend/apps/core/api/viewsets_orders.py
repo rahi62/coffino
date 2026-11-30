@@ -40,8 +40,15 @@ class TableVS(BaseVS):
         session.is_open=False
         session.closed_at=timezone.now()
         session.save(update_fields=["is_open","closed_at","updated_at"])
+        from apps.reservations.models import Reservation
+        reservation=Reservation.objects.filter(
+            seated_session=session,status=Reservation.Status.SEATED
+        ).first()
+        if reservation:
+            reservation.status=Reservation.Status.COMPLETED
+            reservation.save(update_fields=['status','updated_at'])
+            log_action(actor=request.user,branch=table.hall.branch,action='RESERVATION_COMPLETED',entity=reservation,after={'session':session.pk},request=request)
         try:
-            from apps.reservations.models import Reservation
             has_reservation=Reservation.objects.filter(
                 table=table,status__in=[Reservation.Status.PENDING,Reservation.Status.CONFIRMED],
                 reserved_for__gte=timezone.now()

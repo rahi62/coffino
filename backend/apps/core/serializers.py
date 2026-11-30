@@ -54,6 +54,7 @@ class CustomerSerializer(serializers.ModelSerializer):
 class HallSerializer(serializers.ModelSerializer):
     class Meta: model=Hall; fields="__all__"
 class TableSerializer(serializers.ModelSerializer):
+    branch=serializers.IntegerField(source='hall.branch_id',read_only=True)
     hall_name=serializers.CharField(source="hall.name",read_only=True)
     class Meta: model=Table; fields="__all__"
 class TableSessionSerializer(serializers.ModelSerializer):
