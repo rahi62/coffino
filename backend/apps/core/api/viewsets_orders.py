@@ -196,6 +196,11 @@ class KitchenTicketVS(BaseVS):
     serializer_class=KitchenTicketSerializer
     filterset_fields=["station","status"]
 
+    def list(self,request,*args,**kwargs):
+        if not has_perm(request.user,'kitchen.view'):
+            return Response({'detail':'دسترسی نمایش سفارش‌های آشپزخانه را ندارید'},status=403)
+        return super().list(request,*args,**kwargs)
+
     @action(detail=True,methods=["post"])
     def preparing(self,request,pk=None):
         if not has_perm(request.user,'kitchen.update'):
