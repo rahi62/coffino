@@ -42,6 +42,10 @@ class CategorySerializer(serializers.ModelSerializer):
 class ProductSerializer(serializers.ModelSerializer):
     category_name=serializers.CharField(source="category.name",read_only=True)
     station_name=serializers.CharField(source="preparation_station.name",read_only=True)
+    def validate_price(self,value):
+        if value<0:
+            raise serializers.ValidationError('قیمت محصول نمی‌تواند منفی باشد.')
+        return value
     def validate(self,attrs):
         branch=attrs.get('branch',getattr(self.instance,'branch',None));category=attrs.get('category',getattr(self.instance,'category',None));station=attrs.get('preparation_station',getattr(self.instance,'preparation_station',None));stock=attrs.get('stock_item',getattr(self.instance,'stock_item',None))
         if branch and category and category.branch_id!=branch.id:raise serializers.ValidationError('دسته متعلق به شعبه محصول نیست')

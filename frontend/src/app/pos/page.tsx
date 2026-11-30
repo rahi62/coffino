@@ -4,7 +4,7 @@ import FormDialog from "@/components/form-dialog";
 import {api} from "@/lib/api";
 import {PAYMENT_METHODS,PAYMENT_METHOD_LABELS} from "@/lib/payment-methods.mjs";
 
-type Product={branch:number;id:number;name:string;price:string;category:number|null;category_name?:string};
+type Product={is_available:boolean;branch:number;id:number;name:string;price:string;category:number|null;category_name?:string};
 type Category={branch:number;id:number;name:string};
 type Tender={method:string;amount:string;tendered_amount?:string;payer_label?:string;gift_card_code?:string;bank_account?:string};
 type Table={hall?:number;branch?:number;id:number;number:string;status:"FREE"|"OCCUPIED"|"RESERVED";capacity:number};
@@ -30,16 +30,16 @@ export default function POS(){
   function load(){
     setInitialLoading(true);setInitialError("");
     // Inventory, dining, delivery, paging and customers are optional modules.
-    Promise.all([api<Product[]>("/products/"),api<Category[]>("/categories/"),api<any[]>("/branches/")])
+    return Promise.all([api<Product[]>("/products/?is_available=true"),api<Category[]>("/categories/"),api<any[]>("/branches/")])
       .then(async([p,c,branchRows])=>{
-        setProducts(p);setCategories(c);setBranches(branchRows);
+        setProducts(p.filter(product=>product.is_available!==false));setCategories(c);setBranches(branchRows);
         const stored=Number(localStorage.getItem("cafino_settings_branch")||0);
         const active=branchRows.filter(x=>x.is_active!==false);
         const chosen=active.find(x=>x.id===stored)||(active.length===1?active[0]:null);
         setSelectedBranchId(chosen?String(chosen.id):"");
         const optional=await Promise.allSettled([
           api<Table[]>("/tables/"),api<any[]>("/delivery-zones/"),
-          api<Pager[]>("/pagers/"),api<any[]>("/customers/"),
+          api<Pager[]>("/pagers/"),api<any[]>("/customers/"),api<BankAccount[]>("/bank-accounts/"),
         ]);
         if(optional[0].status==="fulfilled")setTables(optional[0].value);else setTables([]);
         if(optional[1].status==="fulfilled"){
@@ -48,11 +48,11 @@ export default function POS(){
         }else setZones([]);
         setPagers(optional[2].status==="fulfilled"?optional[2].value:[]);
         setCustomers(optional[3].status==="fulfilled"?optional[3].value.filter(customer=>!customer.is_walk_in):[]);
-        setBankAccounts([]);
+        setBankAccounts(optional[4].status==="fulfilled"?optional[4].value.filter(account=>account.is_active):[]);
       }).catch(e=>setInitialError(e instanceof Error?e.message:"دریافت اطلاعات اصلی فروش ناموفق بود."))
       .finally(()=>setInitialLoading(false));
   }
-  useEffect(load,[]);
+  useEffect(()=>{void load()},[]);
   useEffect(()=>{if(!selectedBranchId){setNotificationCaps({sms:false,pager:false});return;}api<{sms:boolean;pager:boolean}>(`/checkout-notification-options/?branch=${selectedBranchId}`).then(setNotificationCaps).catch(()=>setNotificationCaps({sms:false,pager:false}))},[selectedBranchId]);
   useEffect(()=>{if(readyNotificationMethod==="SMS"&&!notificationCaps.sms)setReadyNotificationMethod("NONE");if(readyNotificationMethod==="PAGER"&&(!notificationCaps.pager || !pagers.some(p=>p.branch===Number(selectedBranchId)&&p.status==="AVAILABLE")))setReadyNotificationMethod("NONE")},[readyNotificationMethod,notificationCaps.sms,notificationCaps.pager,pagers,selectedBranchId]);
   const branchProducts=products.filter(x=>x.branch===Number(selectedBranchId));

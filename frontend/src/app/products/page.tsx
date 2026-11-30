@@ -3,6 +3,7 @@
 import {FormEvent, useEffect, useMemo, useState} from "react";
 import FormDialog from "@/components/form-dialog";
 import {api} from "@/lib/api";
+import {asciiDigits} from "@/lib/registration-state.mjs";
 
 type Branch = {id:number; name:string};
 type Category = {id:number; branch:number; name:string; sort_order:number; is_active:boolean};
@@ -102,6 +103,7 @@ export default function Products() {
       if(editingCategory){
         saved=await api<Category>(`/categories/${editingCategory.id}/`,{method:"PATCH",body:JSON.stringify({name:categoryName.trim()})});
         setCategories(current=>current.map(category=>category.id===saved.id?saved:category));
+        setProducts(current=>current.map(product=>product.category===saved.id?{...product,category_name:saved.name}:product));
         setMessage(`دسته‌بندی «${saved.name}» ویرایش شد (شناسه ${saved.id.toLocaleString("fa-IR")}).`);
       }else{
         saved=await api<Category>("/categories/",{method:"POST",body:JSON.stringify({branch:targetBranch,name:categoryName.trim(),sort_order:branchCategories.length,is_active:true})});
@@ -128,8 +130,10 @@ export default function Products() {
     event.preventDefault();
     if (!mayManageCatalog || !selectedBranchId) return;
     if (!productForm.name.trim() || !productForm.price.trim()) { setMessage("نام و قیمت محصول را وارد کنید."); return; }
+    const normalizedPrice=asciiDigits(productForm.price).replace(/[٬,\s]/g,"");
+    if(!/^\d+$/.test(normalizedPrice)||!Number.isSafeInteger(Number(normalizedPrice))||Number(normalizedPrice)>99999999999999){setMessage("قیمت محصول را به‌صورت عدد صحیح، صفر یا مثبت و به ریال وارد کنید.");return}
     setSavingProduct(true); setMessage("");
-    const payload = {name:productForm.name.trim(), price:Number(productForm.price), category:productForm.category ? Number(productForm.category) : null, product_type:productForm.product_type, stock_item:productForm.stock_item ? Number(productForm.stock_item) : null, preparation_station:productForm.preparation_station ? Number(productForm.preparation_station) : null};
+    const payload = {name:productForm.name.trim(), price:Number(normalizedPrice), category:productForm.category ? Number(productForm.category) : null, product_type:productForm.product_type, stock_item:productForm.stock_item ? Number(productForm.stock_item) : null, preparation_station:productForm.preparation_station ? Number(productForm.preparation_station) : null};
     try {
       if (editingProduct) { await api<Product>(`/products/${editingProduct.id}/`, {method:"PATCH", body:JSON.stringify(payload)}); setMessage("محصول ویرایش شد."); }
       else { await api<Product>("/products/", {method:"POST", body:JSON.stringify({...payload, branch:selectedBranchId, is_available:true})}); setMessage("محصول جدید با موفقیت ثبت شد."); }

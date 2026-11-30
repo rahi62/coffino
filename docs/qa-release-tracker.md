@@ -16,30 +16,30 @@ matrix was not available here, so its scenario counts are not rewritten.
 | Finding | Priority | Code status | Location / remaining acceptance |
 |---|---|---|---|
 | FQ-01 — payment after kitchen handover | P1 | Implemented, #33 | Regular/split settlement regression passes; full dining/table browser retest remains |
-| QA-02-R — second active branch with MULTI_BRANCH off | P1 | Implemented, current dining/online PR | Create/activation rejected; first branch and edits preserved |
+| QA-02-R — second active branch with MULTI_BRANCH off | P1 | Implemented, #35 | Create/activation rejected; first branch and edits preserved |
 | FQ-02 — silent table close failure | P2 | Implemented, #34 | Error feedback; mounted browser retest remains |
-| FQ-03 — inactive product selectable in POS | P2 | Open | POS product filtering |
+| FQ-03 — inactive product selectable in POS | P2 | Implemented, #36 | Request available products and exclude inactive responses from the sale catalog |
 | FQ-04 — transfer drops discount | P2 | Open | Transfer pricing/confirmation behavior |
 | FQ-05 — stale expected cash before shift close | P2 | Open | Cash-shift live balance |
 | FQ-06 — cashier navigation reloads document | P2 | Open | Internal navigation |
-| FQ-07 — localized delivery fee rejected | P2 | Open | Numeric input and API validation |
+| FQ-07 — localized delivery fee rejected | P2 | Implemented, #36 | Normalize Persian/Arabic product prices and delivery inputs before submission; reject malformed/negative values |
 | FQ-08 — reversed report dates | P3 | Open | Report date validation |
 | FQ-09 — SaaS/local runtime mismatch | P1 | Deployment blocked | Inspect/repair deployment configuration with explicit authorization |
-| FQ-10 — negative product price | P2 | Open | Product validation |
-| FQ-11 — indistinguishable audit labels | P2 | Implemented, current dining/online PR | Stable readable labels for emitted audit events |
-| FQ-12 — category rename stale in product list | P3 | Open | Client state refresh |
+| FQ-10 — negative product price | P2 | Implemented, #36 | Reject negative prices in create/PATCH and client input; preserve zero prices |
+| FQ-11 — indistinguishable audit labels | P2 | Implemented, #35 | Stable readable labels for emitted audit events |
+| FQ-12 — category rename stale in product list | P3 | Implemented, #36 | Update cached category labels immediately after rename |
 | FQ-13 — delivery fee absent from receipt | P2 | Implemented, #33 | Generated HTML tested; actual browser PDF retest remains |
-| FQ-14 — bank-account API missing | P1 | Implemented, #33 | Tenant-scoped API and expense account persistence |
+| FQ-14 — bank-account API missing | P1 | Implemented, #33/#36 | Tenant-scoped API, expense account persistence and POS active-account loading |
 | FQ-15 — recipe edits alter historical COGS | P1 | Implemented, #33 | Saved zero/nonzero costs remain historical; missing historical costs are not reconstructed |
-| FQ-16 — seated reservation not completed | P2 | Implemented, current dining/online PR | Complete reservation linked to the closed session, including transferred sessions |
+| FQ-16 — seated reservation not completed | P2 | Implemented, #35 | Complete reservation linked to the closed session, including transferred sessions |
 | FQ-17 — generic production shortage error | P2 | Open | Domain error clarity |
 | FQ-18 — count branch missing / silent errors | P1 | Implemented, #34 | Explicit branch and preserved input for inventory/lot counts; daily-close branch also explicit |
 | FQ-19 — stale waste success after failure | P2 | Open | Mutation feedback |
 | FQ-20 — stale/generic cashier discount error | P2 | Open | Override/discount feedback |
-| FQ-21 — cancelling void reason does not stop flow | P3 | Implemented, current dining/online PR | Cancel returns before confirmation/API |
+| FQ-21 — cancelling void reason does not stop flow | P3 | Implemented, #35 | Cancel returns before confirmation/API |
 | FQ-22 — unauthorized KDS resembles empty queue | P3 | Open | Permission feedback |
 | FQ-23 — cashier sees unauthorized register creation | P2 | Open | Permission-aware controls |
-| FQ-24 — QR joins menu/table from different branches | P2 | Implemented, current dining/online PR | Match menu using read-only table branch; fail before token creation when unavailable |
+| FQ-24 — QR joins menu/table from different branches | P2 | Implemented, #35 | Match menu using read-only table branch; fail before token creation when unavailable |
 | FQ-25 — public order errors invisible after load | P1 | Implemented, #34 | Error shown in fixed checkout tray; browser retest remains |
 | FQ-26 — technical English public-menu error | P2 | Implemented, #34 | Persian fallback for technical/non-JSON failures |
 | FQ-27 — recovery field label/placeholder | P3 | Open | Recovery form accessibility/localization |
@@ -47,7 +47,7 @@ matrix was not available here, so its scenario counts are not rewritten.
 | FQ-29 — campaign reversed dates accepted | P2 | Implemented, #33 | Create/PATCH validation |
 | FQ-30 — DONE + READY order remains CONFIRMED | P1 | Implemented, #33 | Mixed kitchen state regression |
 
-Of these 31 original findings, **16 have proposed code fixes and 15 remain
+Of these 31 original findings, **20 have proposed code fixes and 11 remain
 open**, including the deployment configuration finding. This is not a count of
 browser-accepted or production-resolved findings.
 
