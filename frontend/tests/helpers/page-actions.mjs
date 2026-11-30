@@ -19,7 +19,7 @@ export async function action(path,name,context={},args=""){
  }
  visit(source);
  if(!found)throw Error("Missing page action: "+name);
- return vm.runInNewContext(compile(helpers+"\n"+found)+"\n"+name+"("+args+");",{asciiDigits,...context});
+ return vm.runInNewContext(compile(helpers+"\n"+found)+"\n"+name+"("+args+");",{exports:{},require:name=>{if(name==="react/jsx-runtime")return ReactJSX;throw Error("Unexpected action dependency: "+name)},asciiDigits,...context});
 }
 
 // State is supplied as test input; JSX is rendered by React's actual server renderer.

@@ -6,6 +6,13 @@ from apps.inventory.models import InventoryItem, StockMovement
 from apps.inventory.lot_services import consume_stock, receive_stock
 from apps.audit.services import log_action
 
+class ProductionStockShortage(ValueError):
+    def __init__(self,item,required):
+        self.item_name=item.name
+        self.required=str(required)
+        self.available=str(item.current_stock)
+        super().__init__(f'موجودی {item.name} برای تولید کافی نیست')
+
 @transaction.atomic
 def post_production_batch(batch,*,user=None):
     batch=ProductionBatch.objects.select_for_update().select_related('formula__output_item').prefetch_related('formula__ingredients__inventory_item').get(pk=batch.pk)
@@ -19,7 +26,7 @@ def post_production_batch(batch,*,user=None):
         qty=Decimal(row.quantity)*multiplier
         item=InventoryItem.objects.select_for_update().get(pk=row.inventory_item_id)
         if item.branch_id!=batch.branch_id: raise ValueError('مواد اولیه فرمول متعلق به شعبه نیست')
-        if item.current_stock<qty: raise ValueError(f'موجودی {item.name} برای تولید کافی نیست')
+        if item.current_stock<qty: raise ProductionStockShortage(item,qty)
         allocations=consume_stock(item=item,quantity=qty,movement_type=StockMovement.Type.PRODUCTION,reason=f'Production Batch #{batch.id}',reference_type='ProductionBatch',reference_id=batch.id)
         total=sum((a['quantity']*a['unit_cost'] for a in allocations),Decimal('0'));cost=(total/qty) if qty else Decimal('0')
         snapshots.append((item,qty,cost,total));total_cost+=total

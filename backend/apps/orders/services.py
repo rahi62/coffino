@@ -210,7 +210,7 @@ def release_held_order(order):
     return order
 
 @transaction.atomic
-def transfer_order_items(*,source_order,destination_order,lines,user=None):
+def transfer_order_items(*,source_order,destination_order,lines,user=None,confirm_discount_reset=False):
     from apps.accounting.pricing import calculate_fiscal_totals
     from apps.audit.services import log_action
     # Do not prefetch items here: the transfer mutates these rows and totals
@@ -220,6 +220,8 @@ def transfer_order_items(*,source_order,destination_order,lines,user=None):
     if a.id==b.id or a.branch_id!=b.branch_id:raise ValueError('دو سفارش معتبر در یک شعبه لازم است')
     if a.payment_status!=Order.PaymentStatus.UNPAID or b.payment_status!=Order.PaymentStatus.UNPAID:raise ValueError('انتقال آیتم فقط قبل از پرداخت مجاز است')
     if a.status in [Order.Status.CANCELLED,Order.Status.COMPLETED] or b.status in [Order.Status.CANCELLED,Order.Status.COMPLETED]:raise ValueError('وضعیت سفارش قابل انتقال نیست')
+    if (a.discount_total or b.discount_total or a.discount_rule_id or b.discount_rule_id) and confirm_discount_reset is not True:
+        raise ValueError('انتقال آیتم تخفیف هر دو سفارش را حذف و مبلغ نهایی را دوباره محاسبه می‌کند؛ تأیید صریح لازم است')
     for row in lines:
         oi=OrderItem.objects.select_for_update().get(pk=row['order_item'],order=a)
         qty=Decimal(str(row['quantity']))

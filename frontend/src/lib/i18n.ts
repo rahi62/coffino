@@ -3,6 +3,7 @@ export type Locale = "fa" | "en";
 type MessageCatalog = Record<string, string>;
 
 const fa: MessageCatalog = {
+  "error.manager_approval_required": "برای اعمال این تخفیف، تأیید مدیر لازم است. رمز مدیر را وارد کنید.",
   "error.generic": "انجام این عملیات در حال حاضر ممکن نیست. دوباره تلاش کنید.",
   "error.network": "ارتباط با سرور برقرار نشد. اتصال اینترنت یا سرویس را بررسی کنید.",
   "error.unauthorized": "نشست شما منقضی شده است. دوباره وارد شوید.",
@@ -226,6 +227,11 @@ export function userMessage(payload: unknown, status?: number) {
   }
   if (typeof data === "object" && data !== null) {
     const body = data as { code?: string; detail?: unknown; message?: unknown; [key:string]:unknown };
+    if(body.code==="production_stock_shortage"){
+      const item=typeof body.item_name==="string"?body.item_name.slice(0,160):"ماده اولیه";
+      const quantity=(value:unknown)=>typeof value==="string"&&/^\d+(\.\d+)?$/.test(value)?Number(value).toLocaleString("fa-IR"):"—";
+      return `موجودی «${item}» برای تولید کافی نیست؛ مقدار لازم ${quantity(body.required)} و موجودی فعلی ${quantity(body.available)} است.`;
+    }
     const fieldError = Object.entries(body).find(([key,value]) => !["code","detail","message"].includes(key) && (typeof value === "string" || (Array.isArray(value) && typeof value[0] === "string")));
     if (fieldError) {
       const value = fieldError[1];

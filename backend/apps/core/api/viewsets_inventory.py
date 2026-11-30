@@ -166,8 +166,12 @@ class ProductionBatchVS(BaseVS):
     def post_batch(self,request,pk=None):
         if not has_perm(request.user,'production.manage'):
             return Response({'detail':'دسترسی ندارید'},status=403)
+        from apps.production.services import ProductionStockShortage
         try:
             obj=post_production_batch(self.get_object(),user=request.user)
+        except ProductionStockShortage as e:
+            return Response({'code':'production_stock_shortage','detail':str(e),
+                             'item_name':e.item_name,'required':e.required,'available':e.available},status=409)
         except ValueError as e:
             return Response({'detail':str(e)},status=409)
         return Response(self.get_serializer(obj).data)

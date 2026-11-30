@@ -257,7 +257,17 @@ def sales_reports(request):
         branch=resolve_branch_for_user(request.user,request.query_params.get('branch'))
     except Exception:
         return Response({'detail':'شعبه گزارش معتبر یا مجاز نیست'},status=403)
-    return Response(sales_analytics(branch,request.GET.get('start'),request.GET.get('end')))
+    from django.utils.dateparse import parse_date
+    try:
+        start_raw=request.GET.get('start');end_raw=request.GET.get('end')
+        start=parse_date(start_raw) if start_raw else None
+        end=parse_date(end_raw) if end_raw else None
+        if (start_raw and not start) or (end_raw and not end):raise ValueError()
+        if start and end and start>end:
+            return Response({'detail':'تاریخ شروع نباید بعد از تاریخ پایان باشد'},status=400)
+    except (ValueError,TypeError):
+        return Response({'detail':'تاریخ گزارش معتبر نیست'},status=400)
+    return Response(sales_analytics(branch,start,end))
 
 
 
@@ -770,7 +780,8 @@ def order_items_transfer(request,pk):
         return Response({'detail':'دسترسی ندارید'},status=403)
     try:
         source,destination=transfer_order_items(
-            source_order=src,destination_order=dst,lines=request.data.get('lines',[]),user=request.user
+            source_order=src,destination_order=dst,lines=request.data.get('lines',[]),user=request.user,
+            confirm_discount_reset=request.data.get('confirm_discount_reset') is True
         )
     except ValueError as e:
         return Response({'detail':str(e)},status=409)
@@ -850,7 +861,7 @@ def checkout_preview(request):
     if manual:
         if not manager:
             return Response(
-                {'detail':'برای Preview تخفیف دستی PIN مدیر لازم است','requires_manager':True},
+                {'detail':'برای تخفیف دستی تأیید مدیر لازم است','code':'manager_approval_required','requires_manager':True},
                 status=403
             )
         amount=Decimal(str(manual.get('amount') or 0))
