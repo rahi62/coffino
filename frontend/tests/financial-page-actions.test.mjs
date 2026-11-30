@@ -49,7 +49,7 @@ for(const [input,want] of [["۰","0"],["٥٠٠٬٠٠٠","500000"]]){
     const bodies=[];
     const messages=[];
     await vm.runInNewContext(nestedFunction("../src/app/daily-close/page.tsx","close")+"\nclose();",{
-      counted:input,asciiDigits,
+      counted:input,branch:"2",asciiDigits,
       setMessage(value){messages.push(value)},setBusy(){},setDialog(){},
       api:async(path,options)=>{bodies.push(JSON.parse(options.body));return{cash_difference:0}},
       money:value=>String(value),load:async()=>{}

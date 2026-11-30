@@ -437,6 +437,7 @@ from apps.online_ordering.models import OnlineMenuSettings,TableQrToken,OnlineOr
 from apps.payments.models import BillSplit,BillSplitLine
 
 class InventoryLotSerializer(serializers.ModelSerializer):
+    branch=serializers.IntegerField(source='item.branch_id',read_only=True)
     item_name=serializers.CharField(source='item.name',read_only=True)
     days_to_expiry=serializers.SerializerMethodField()
     def get_days_to_expiry(self,obj):
