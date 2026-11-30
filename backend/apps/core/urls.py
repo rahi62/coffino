@@ -6,6 +6,7 @@ from apps.core.api.local_bootstrap import local_bootstrap
 from apps.dashboard.views import dashboard
 
 r=DefaultRouter()
+r.register("bank-accounts",BankAccountVS)
 r.register("businesses",BusinessVS);r.register("branches",BranchVS);r.register("business-modules",BusinessModuleVS)
 r.register("categories",CategoryVS);r.register("products",ProductVS);r.register("customers",CustomerVS)
 r.register("halls",HallVS);r.register("tables",TableVS);r.register("table-sessions",TableSessionVS)

@@ -213,9 +213,15 @@ def request_approval(request):
     order=get_object_or_404(Order.objects.select_related('branch'),pk=request.data['order'])
     if not can_access_branch(request.user,order.branch):
         return Response({'detail':'دسترسی به سفارش ندارید'},status=403)
+    values={'amount':request.data.get('amount',0) or 0,'percent':request.data.get('percent',0) or 0}
+    if typ==ApprovalRequest.Type.DISCOUNT:
+        checked=DiscountApprovalInputSerializer(data=values)
+        if not checked.is_valid():
+            return Response(checked.errors,status=400)
+        values=checked.validated_data
     a=ApprovalRequest.objects.create(
         order=order,request_type=typ,requested_by=request.user,
-        amount=request.data.get('amount',0) or 0,percent=request.data.get('percent',0) or 0,
+        amount=values['amount'],percent=values['percent'],
         reason=request.data.get('reason','')
     )
     log_action(actor=request.user,branch=order.branch,action='APPROVAL_REQUESTED',entity=a,description=a.reason,request=request)
@@ -229,10 +235,15 @@ def daily_close(request):
         branch=resolve_branch_for_user(request.user,request.data.get('branch'))
     except Exception:
         return Response({'detail':'شعبه معتبر یا مجاز نیست'},status=403)
+    from apps.cashier.services import validate_counted_cash
+    try:
+        counted=validate_counted_cash(request.data.get('counted_cash',0))
+    except ValueError as e:
+        return Response({'detail':str(e)},status=400)
     try:
         obj=close_business_day(
             branch=branch,business_date=request.data.get('business_date') or timezone.localdate(),
-            counted_cash=request.data.get('counted_cash',0),user=request.user
+            counted_cash=counted,user=request.user
         )
         return Response(DailyClosingSerializer(obj).data,status=201)
     except ValueError as e:

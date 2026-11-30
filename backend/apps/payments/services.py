@@ -37,6 +37,21 @@ def resolve_bank_account(order, *, account_id, method):
         raise ValueError('حساب یا کارت بانکی انتخاب‌شده برای این شعبه قابل استفاده نیست')
     return account
 
+def _complete_handed_over_order(order):
+    """Finish pay-later orders once every existing kitchen ticket was handed over."""
+    if order.payment_status!=Order.PaymentStatus.PAID or order.status==Order.Status.CANCELLED:
+        return
+    tickets=order.kitchen_tickets.all()
+    if not tickets.exists() or tickets.exclude(status='DONE').exists():
+        return
+    order.status=Order.Status.COMPLETED
+    order.save(update_fields=['status','updated_at'])
+    from apps.loyalty.services import earn_order_points
+    earn_order_points(order)
+    from apps.online_ordering.models import OnlineOrder
+    from django.utils import timezone
+    OnlineOrder.objects.filter(order=order).update(status='COMPLETED',updated_at=timezone.now())
+
 @transaction.atomic
 def settle_order(order,*,payments,user=None,require_full=True):
     order=Order.objects.select_for_update().get(pk=order.pk)
@@ -75,6 +90,7 @@ def settle_order(order,*,payments,user=None,require_full=True):
     total=existing+new_total
     order.payment_status=Order.PaymentStatus.PAID if total>=Decimal(order.grand_total) else (Order.PaymentStatus.PARTIAL if total>0 else Order.PaymentStatus.UNPAID)
     order.save(update_fields=['payment_status','updated_at'])
+    _complete_handed_over_order(order)
     return created
 
 
@@ -141,4 +157,5 @@ def settle_bill_split(split,*,payments,user=None):
         made.append(p)
     split.status=BillSplit.Status.PAID;split.save(update_fields=['status','updated_at'])
     total=successful_paid_amount(order);order.payment_status=Order.PaymentStatus.PAID if total>=Decimal(order.grand_total) else Order.PaymentStatus.PARTIAL;order.save(update_fields=['payment_status','updated_at'])
+    _complete_handed_over_order(order)
     return made

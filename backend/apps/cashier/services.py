@@ -28,6 +28,13 @@ def close_shift(shift, actual_cash):
     shift.save(update_fields=['expected_cash','closing_balance','difference','is_open','closed_at','updated_at'])
     return shift
 
+def validate_counted_cash(value):
+    from apps.payments.services import payment_amount
+    amount=payment_amount(value,field_label='وجه نقد شمارش‌شده')
+    if amount<0 or amount>=Decimal('100000000000000'):
+        raise ValueError('وجه نقد شمارش‌شده باید صفر یا عدد مثبت معتبر به ریال باشد')
+    return amount
+
 @transaction.atomic
 def close_business_day(*,branch,business_date,counted_cash,user):
     from django.db.models import Sum
@@ -36,6 +43,7 @@ def close_business_day(*,branch,business_date,counted_cash,user):
     from apps.accounting.models import Expense
     from apps.cashier.models import DailyClosing
     from apps.audit.services import log_action
+    counted=validate_counted_cash(counted_cash)
     if DailyClosing.objects.filter(branch=branch,business_date=business_date).exists():
         raise ValueError('این روز قبلاً بسته شده است')
     orders=Order.objects.filter(branch=branch,created_at__date=business_date).exclude(status=Order.Status.CANCELLED)
@@ -51,7 +59,6 @@ def close_business_day(*,branch,business_date,counted_cash,user):
     ledger_in=Decimal(movements.filter(movement_type__in=[CashMovement.Type.SALE,CashMovement.Type.CASH_IN]).aggregate(v=Sum('amount'))['v'] or 0)
     ledger_out=Decimal(movements.filter(movement_type__in=[CashMovement.Type.REFUND,CashMovement.Type.CASH_OUT,CashMovement.Type.EXPENSE,CashMovement.Type.SUPPLIER_PAYMENT]).aggregate(v=Sum('amount'))['v'] or 0)
     expected=opening+ledger_in-ledger_out
-    counted=Decimal(str(counted_cash))
     obj=DailyClosing.objects.create(branch=branch,business_date=business_date,gross_sales=gross,refunds=refunds,net_sales=gross-refunds,cash_sales=cash,pos_sales=pos,expenses=expenses,expected_cash=expected,counted_cash=counted,cash_difference=counted-expected,closed_by=user,snapshot={'orders':orders.count()})
     CashShift.objects.filter(register__branch=branch,is_open=True).update(is_open=False,closed_at=timezone.now())
     log_action(actor=user,branch=branch,action='DAILY_CLOSE',entity=obj,description=f'بستن روز {business_date}',after={'net_sales':str(obj.net_sales),'cash_difference':str(obj.cash_difference)})

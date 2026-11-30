@@ -12,9 +12,9 @@ def _monthly_equivalent(overhead):
     return a
 
 def _snapshot_or_fallback(oi):
-    snap=Decimal(oi.unit_cost_snapshot or 0)
-    if snap>0:return snap
-    return sum((Decimal(r.quantity)*Decimal(r.inventory_item.average_cost) for r in oi.product.recipe_items.all()),Decimal('0'))
+    # Zero is a valid captured cost, not a signal to reprice an old sale.
+    # Historical reports must never depend on today's recipe or inventory cost.
+    return Decimal(oi.unit_cost_snapshot or 0)
 
 
 def recognized_order_tax(order):
