@@ -37,7 +37,7 @@ matrix was not available here, so its scenario counts are not rewritten.
 | FQ-19 — stale waste success after failure | P2 | Implemented, feedback PR | Clear previous success before save, catch failure and preserve form; distinguish committed save from refresh failure |
 | FQ-20 — stale/generic cashier discount error | P2 | Implemented, final-code PR | Explicit manager-approval code/message; every recalculation clears previous error and price preview |
 | FQ-21 — cancelling void reason does not stop flow | P3 | Implemented, #35 | Cancel returns before confirmation/API |
-| FQ-22 — unauthorized KDS resembles empty queue | P3 | Implemented, feedback PR | Error suppresses empty/success queue and removes stale actionable tickets; retry remains available |
+| FQ-22 — unauthorized KDS resembles empty queue | P3 | Implemented, #37 + access-contract PR | #37 fixes rendering on error; access-contract PR adds missing server-side 403. Prior server response 200/empty defeated the client fix. |
 | FQ-23 — cashier sees unauthorized register creation | P2 | Implemented, feedback PR | Use effective settings.manage from API; hide create control/dialog and guard action; fail closed during refresh |
 | FQ-24 — QR joins menu/table from different branches | P2 | Implemented, #35 | Match menu using read-only table branch; fail before token creation when unavailable |
 | FQ-25 — public order errors invisible after load | P1 | Implemented, #34 | Error shown in fixed checkout tray; browser retest remains |
@@ -96,3 +96,18 @@ The cloud browser's attempt to reach the local server was refused and then
 rejected by browser URL policy during the previous batch. No alternate browser
 surface or other workaround was used. Local page-action/React rendering tests
 are not recorded as mounted-browser or mobile passes.
+
+## 2026-11-30 API journey continuation
+
+Branch `fix/qa-kitchen-access-contract-20261130`, based on #38, adds JWT-authenticated
+API integration journeys for owner, manager, cashier and kitchen roles. The
+pre-fix suite had five passes and three failures: unauthorized kitchen reads
+returned 200/empty, including after explicit module disablement. The dedicated
+list guard now returns a readable 403 while authorized empty queues remain 200.
+
+Journeys include cash/split settlement after kitchen handover, closing the table,
+receipt tax/service/change amounts, cash-shift reconciliation, a sales report,
+checkout retry idempotency, short-payment rollback, role denials and tenant scope.
+These are isolated Django API tests, not browser acceptance or production writes.
+The live QA order remains at its last observed READY/UNPAID state; browser control
+was unavailable in this continuation and no live handover/payment was performed.
